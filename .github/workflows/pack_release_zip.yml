@@ -1,0 +1,33 @@
+name: Release src.zip on tag
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write  # necessario per creare la release e caricare asset
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare zip of src (contents only)
+        run: |
+          mkdir -p dist
+          cd src
+          zip -r "../dist/blender-pnp-solver-${{ github.ref_name }}.zip" .
+
+      - name: Create GitHub Release and upload asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          files: |
+            dist/blender-pnp-solver-${{ github.ref_name }}.zip

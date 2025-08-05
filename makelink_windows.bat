@@ -1,0 +1,41 @@
+@echo off
+setlocal
+
+:: Check if the batch is running as administrator
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+    echo Administrator privileges required. Restarting with UAC...
+    powershell -Command "Start-Process '%~f0' -Verb RunAs"
+    exit /b
+)
+
+:: Get the username from the Microsoft account, assumes it's the last part after '\'
+for /f "tokens=2 delims=\" %%i in ('whoami') do set current_user=%%i
+
+:: Set the path to the 'src' folder located in the same directory as the script
+set "script_dir=%~dp0"
+set "src_folder=%script_dir%src"
+
+:: Base directory for Blender versions
+set "blender_base=C:\Users\%current_user%\AppData\Roaming\Blender Foundation\Blender"
+
+:: Iterate over all found versions
+for /d %%V in ("%blender_base%\*") do (
+    set "destination=%%V\scripts\addons"
+    call :MakeLink
+)
+
+pause
+goto :eof
+
+:MakeLink
+if exist "%destination%" (
+    if exist "%destination%\blender_pnp" (
+        rmdir /s /q "%destination%\blender_pnp"
+    )
+    mklink /d "%destination%\blender_pnp" "%src_folder%"
+    echo Symlink created in %destination%.
+) else (
+    echo Destination folder does not exist: %destination%
+)
+exit /b
