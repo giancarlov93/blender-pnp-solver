@@ -16,6 +16,11 @@ for /f "tokens=2 delims=\" %%i in ('whoami') do set current_user=%%i
 set "script_dir=%~dp0"
 set "src_folder=%script_dir%src"
 
+:: Derive the link name from the folder that contains this script
+pushd "%script_dir%" >nul 2>&1
+for %%I in (.) do set "link_name=%%~nI"
+popd >nul 2>&1
+
 :: Base directory for Blender versions
 set "blender_base=C:\Users\%current_user%\AppData\Roaming\Blender Foundation\Blender"
 
@@ -30,11 +35,11 @@ goto :eof
 
 :MakeLink
 if exist "%destination%" (
-    if exist "%destination%\blender_pnp" (
-        rmdir /s /q "%destination%\blender_pnp"
+    if exist "%destination%\%link_name%" (
+        rmdir /s /q "%destination%\%link_name%"
     )
-    mklink /d "%destination%\blender_pnp" "%src_folder%"
-    echo Symlink created in %destination%.
+    mklink /d "%destination%\%link_name%" "%src_folder%"
+    echo Symlink "%link_name%" created in %destination%.
 ) else (
     echo Destination folder does not exist: %destination%
 )
