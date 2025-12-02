@@ -1,7 +1,7 @@
 ADDON_NAME = str(__name__) # The name of the addon, used for module management, same as the folder name
 
 bl_info = {
-    "name": "Blender PnP",
+    "name": "@GV - Blender PnP",
     "author": "Giancarlo Viali",
     "version": (1, 0),
     "blender": (4, 0, 0),
