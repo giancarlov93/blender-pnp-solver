@@ -1,0 +1,5 @@
+* text=auto
+*.ply binary
+*.jpg binary
+*.png binary
+*.avif binary

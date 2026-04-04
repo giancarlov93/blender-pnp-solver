@@ -1,13 +1,13 @@
-ADDON_NAME = str(__name__) # The name of the addon, used for module management, same as the folder name
+ADDON_NAME = str(__name__)
 
 bl_info = {
     "name": "@GV - Blender PnP",
     "author": "Giancarlo Viali",
-    "version": (1, 0),
+    "version": (1, 1),
     "blender": (4, 0, 0),
     "location": "View3D > Tool Shelf",
-    "description": "Perspective-n-Point camera calibration addon for Blender.",
-    "warning": "This addon requires OpenCV to be installed in your Blender Python environment.",
+    "description": "Perspective-n-Point camera calibration addon for Blender with Bundle Adjustment.",
+    "warning": "Requires opencv-python. Install dependencies from the addon's panel.",
     "wiki_url": "",
     "category": "3D View",
     "support": "COMMUNITY",
@@ -15,79 +15,53 @@ bl_info = {
 
 from .lib_python import is_opencv_installed
 
+# Importa i moduli per la registrazione
+from . import panel_module_settings
+from . import props
+from . import operator_sync_point
+from . import operator_image_path
+from . import operator_solution_reset
+from . import operator_solve_pose
+from . import operator_select_track
+from . import operator_set_from_cursor
+from . import operator_joint_ba
+from . import operator_sync_resolution
+from . import panel_clip_editor_gcp
 
-# Import all modules for registration
-from .props import registration as props_registration
-from .panel_pnp_settings import registration as pnp_settings_panel_registration
-
-from .operator_sync_point import registration as op_add_point_registration
-from .operator_image_path import registration as op_image_path_registration
-from .operator_solution_reset import registration as op_solution_reset_registration
-from .operator_solve_pose import registration as op_solve_pose_registration
-from .operator_select_track import registration as op_select_track_by_index_registration
-from .operator_set_from_cursor import registration as op_set_world_point_registration
-from .panel_module_settings import registration as panel_module_settings_registration
-
-
-
-
-
-def reset_addon():
-    import sys
-    for name in [name for name in sys.modules if name.startswith(ADDON_NAME)]:
-        del sys.modules[name]
-
-classes = [
-    # Props
-    props_registration,
-
-    # Operators
-    op_add_point_registration,
-    op_image_path_registration,
-    op_solution_reset_registration,
-    op_solve_pose_registration,
-    op_select_track_by_index_registration,
-    op_set_world_point_registration,
-
-    # Panels
-    pnp_settings_panel_registration,
+# Componenti che dipendono da OpenCV
+_opencv_modules = [
+    props,
+    operator_sync_point,
+    operator_image_path,
+    operator_solution_reset,
+    operator_solve_pose,
+    operator_select_track,
+    operator_set_from_cursor,
+    operator_joint_ba,
+    operator_sync_resolution,
+    panel_clip_editor_gcp,
 ]
-
-def register_components():
-    errors = []
-    for cls in classes:
-        try:
-            cls(unregister=False)
-        except Exception as e:
-            errors.append(f"Error registering {cls.__name__}: {e}")
-
-
-def unregister_components():
-    errors = []
-
-    for cls in reversed(classes):
-        try:
-            cls(unregister=True)
-        except Exception as e:
-            errors.append(f"Error unregistering {cls.__name__}: {e}")
-
 
 
 def register():
-    panel_module_settings_registration()
-
+    # Registra sempre la gestione dipendenze
+    panel_module_settings.register()
+    
+    # Registra il resto solo se OpenCV è disponibile
     if is_opencv_installed():
-        register_components()
-
+        for mod in _opencv_modules:
+            mod.register()
 
 
 def unregister():
-    unregister_components()
+    # Disregistra i moduli OpenCV se registrati
+    if is_opencv_installed():
+        for mod in reversed(_opencv_modules):
+            mod.unregister()
+            
+    # Disregistra sempre la gestione dipendenze
+    panel_module_settings.unregister()
 
-    panel_module_settings_registration(unregister=True)
-    reset_addon()
-
-
-
-
-
+    import sys
+    for name in [n for n in sys.modules if n.startswith(ADDON_NAME)]:
+        del sys.modules[name]

@@ -1,5 +1,6 @@
 import bpy
 from bpy.types import Context, MovieClip
+from .lib_blender import get_active_clip
 
 
 class BlenderPnPResetSolution(bpy.types.Operator):
@@ -7,14 +8,12 @@ class BlenderPnPResetSolution(bpy.types.Operator):
     bl_label = "Reset Camera Solution"
     bl_description = "Reset the camera solution to default values"
     bl_options = {'UNDO'}
-    
+
     def execute(self, context: Context):
-        # Get current camera's background movie clip
-        cam = getattr(context, "camera", None)
-        if not cam or not cam.background_images or len(cam.background_images) == 0:
-            self.report({'WARNING'}, "No MovieClip found in the camera.")
+        movie_clip: MovieClip = get_active_clip(context)
+        if not movie_clip:
+            self.report({'WARNING'}, "No MovieClip found.")
             return {'CANCELLED'}
-        movie_clip: MovieClip = cam.background_images[0].clip
 
         # Resets f, cx, cy, k1, k2, k3 to default values
         tracking_camera = movie_clip.tracking.camera
@@ -33,8 +32,9 @@ class BlenderPnPResetSolution(bpy.types.Operator):
         return {'FINISHED'}
 
 
-def registration(unregister=False):
-    if not unregister:
-        bpy.utils.register_class(BlenderPnPResetSolution)
-    else:
-        bpy.utils.unregister_class(BlenderPnPResetSolution)
+def register():
+    bpy.utils.register_class(BlenderPnPResetSolution)
+
+
+def unregister():
+    bpy.utils.unregister_class(BlenderPnPResetSolution)

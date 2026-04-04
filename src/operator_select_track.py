@@ -1,28 +1,28 @@
 import bpy
 from bpy.types import Operator
+from .lib_blender import get_active_clip
 
 
 class BlenderPnPSelectTrackByIndexOperator(Operator):
     bl_idname = "blender_pnp.select_track_by_index"
     bl_label = "Select Track by Index"
-    bl_description = "Seleziona un track in base all'indice fornito"
+    bl_description = "Select a track by index"
 
-    index: bpy.props.IntProperty()
+    index: bpy.props.IntProperty() # pyright: ignore[reportInvalidTypeForm]
 
     def execute(self, context):
-        camera = context.camera
-        if not camera or not camera.background_images:
-            self.report({'ERROR'}, "Nessuna camera o Movie Clip trovata.")
+        movie_clip = get_active_clip(context)
+        if not movie_clip:
+            self.report({'ERROR'}, "No camera or MovieClip found.")
             return {'CANCELLED'}
-        movie_clip = camera.background_images[0].clip
         tracks = movie_clip.tracking.tracks
         if self.index < 0 or self.index >= len(tracks):
-            self.report({'ERROR'}, f"Indice track fuori range: {self.index}")
+            self.report({'ERROR'}, f"Track index out of range: {self.index}")
             return {'CANCELLED'}
         for t in tracks:
             t.select = False
         tracks[self.index].select = True
-        self.report({'INFO'}, f"Track '{tracks[self.index].name}' selezionato.")
+        self.report({'INFO'}, f"Track '{tracks[self.index].name}' selected.")
 
 
 
@@ -38,8 +38,9 @@ class BlenderPnPSelectTrackByIndexOperator(Operator):
 
 
 
-def registration(unregister=False):
-    if not unregister:
-        bpy.utils.register_class(BlenderPnPSelectTrackByIndexOperator)
-    else:
-        bpy.utils.unregister_class(BlenderPnPSelectTrackByIndexOperator)
+def register():
+    bpy.utils.register_class(BlenderPnPSelectTrackByIndexOperator)
+
+
+def unregister():
+    bpy.utils.unregister_class(BlenderPnPSelectTrackByIndexOperator)

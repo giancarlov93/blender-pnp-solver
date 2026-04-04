@@ -1,112 +1,124 @@
-## What is PnP?
+# Blender PnP Solver
 
-**Perspective-n-Point (PnP) is the problem of estimating a camera's position and orientation (pose) from a set of known 3D points and their corresponding 2D projections in an image**. [Wikipedia](https://en.wikipedia.org/wiki/Perspective-n-Point)
+A Blender add-on for **Perspective-n-Point (PnP) camera pose estimation** with optional **Bundle Adjustment**, powered by OpenCV and SciPy.
 
-Inputs are:
-- a set of 3D world points,
-- their matching 2D image coordinates,
-- the camera intrinsic parameters (focal length, principal point, distortion if available).
+Given a set of 2D image markers and their known 3D world coordinates, the solver computes the camera rotation and translation that best explain the correspondences. A minimum of 4 non-coplanar points is required; more points improve accuracy.
 
-Output is the camera pose (rotation + translation) that best explains the 2D-3D correspondences. In practice, at least 4 non-coplanar correspondences are required for a unique solution; more points improve robustness. 
-This add-on calls OpenCV's PnP implementations (e.g., solvePnP / solvePnPGeneric) to compute the pose.
+*Inspired by [image-matcher](https://github.com/K-Meech/image-matcher).*
 
 
-*This add-on has been largely inspired by [image-matcher](https://github.com/K-Meech/image-matcher). Given it has not been updated in a while, this is my shot to implement a PnP camera matcher inside Blender with improved usability.*
+## Requirements
+
+- Blender 4.0 or later
+- Internet connection for the first-time dependency install
 
 
 ## Installation
 
-Install as a Blender add-on (user install):
+1. Download the `.zip` package (or clone and zip the `src/` folder).
+2. In Blender: **Edit > Preferences > Add-ons > Install…** and select the zip.
+3. Enable the add-on from the list.
+4. A banner will appear in the **Movie Clip Editor** asking you to install the required Python packages. Click **Install dependencies** and restart Blender when prompted.
 
-1. Download the provided .zip package
-2. In Blender: Edit > Preferences > Add-ons > Install... and select the zip file.
-3. Enable the add-on from the Add-ons list. The panels are available in the 3D View / relevant editor where the add-on registers its UI.
-4. **Install OpenCV from the settings panel**
-
-
-## Usage (inside Blender)
-
-After enabling the add-on you should find two UI panels:
- 
-- `panel_module_settings.py` — module-level settings. (located in the add-on settings page; allows you to install the required OpenCV dependency)
-- `panel_pnp_settings.py` — PnP solver settings and controls. **(located in the Camera Properties panel — this is where the main solver controls are)**
-
-1. Prepare your workspace; for the smoothest workflow you'll need:
-    1. Outliner and Properties panels
-    2. 3D View
-    3. Movie Clip Editor - Tracking - Clip
-2. Add a camera to your scene, select it, and open the Camera tab in the Properties panel.
-3. Locate the "Perspective-n-Point Settings" panel.
-4. Load an image using the provided button.
-5. Add markers in the Movie Clip Editor.
-6. Use the provided button to "sync" the markers with the add-on.
-7. For each marker, place the 3D cursor on the real-world coordinates of the corresponding 2D marker and use the provided button to capture its position.
-8. (Optional) enable the camera intrinsics solver (you will need at least 6 2D markers).
-9. **Solve!**
-10. Now your camera will be aligned to your 3D model. The add-on will automatically add your image as a background for the camera.
-
-Notes:
-- If you know some camera intrinsics (like focal length) you can provide those in the Movie Clip Editor
-- You can reset your camera intrinsics using the provided button if you get a bad solution (if you chose to let the add-on estimate your camera intrinsics, the markers should be spatially distributed in your image)
-
-**A step-by-step video will be uploaded in the future**
-
-# Contributing
-
-**Contributions are welcome and encouraged**.
+> Dependencies installed: `opencv-python`, `scipy`.
 
 
-1. Clone the repository in a directory of your choice.
-2. Install required dependencies:
+## Workflow
+
+All controls live in the **Movie Clip Editor** — open the **PnP GCP** tab on the right-hand side panel (press `N` if the panel is hidden).
+
+### 1. Set up the clip
+
+1. Open the **Movie Clip Editor** and load your footage/image.
+2. In the **PnP GCP** panel, pick the **Camera** object that you want to solve.  
+   If the clip is not yet set as that camera's background, click **Assign clip to camera**.
+3. If the render resolution doesn't match the clip, click **Set to …×…** to sync it.
+
+### 2. Add and label tracks
+
+1. Place markers on recognisable points in the movie clip (standard Blender tracking workflow).
+2. The add-on **automatically synchronises** its internal 3D-point list every time you add or remove tracks — no manual action required.
+
+### 3. Assign 3D coordinates
+
+For each track you want to use as a **Ground Control Point (GCP)**:
+
+1. Toggle **GCP** on for that track.
+2. Enter the real-world X / Y / Z coordinates directly, **or** position the 3D cursor in the viewport and click **Set from Cursor**.
+
+Tracks left without GCP enabled become *free* points — their 3D position will be estimated by Bundle Adjustment.
+
+> **Note on free points:** to get a meaningful depth estimate a free track needs to be **observed in at least two frames** (so that triangulation is possible). A track with a single-frame marker will produce an under-determined result whose depth depends entirely on the initial estimate coming from Blender's own tracking reconstruction.
+
+### 4. Solve
+
+| Button | What it does |
+|---|---|
+| **Solve Pose (current frame)** | PnP solve for the current frame only. Requires ≥ 4 GCP. |
+| **Joint Bundle Adjustment** | Simultaneously refines camera pose, intrinsics (if enabled), and free-point positions. Requires ≥ 4 GCP and SciPy. |
+
+The reprojection error (px) is shown after a successful solve.
+
+### 5. Camera intrinsics (optional)
+
+Expand the **Intrinsics** section to review or override focal length, principal point, and Brown distortion coefficients.  
+Enable **Calibrate** to let the solver estimate selected parameters automatically (recommended: enable at least *f*; needs ≥ 6 well-distributed GCP points).  
+Use **Reset** to clear a bad solution and start over.
+
+
+## Contributing
+
+1. Clone the repository.
+2. Install development dependencies:
 
     ```sh
-    # If you are using pip
-    pip install fake-bpy-module opencv-python
-
-    # If you are using "uv" package manager
-    uv sync
+    uv sync          # recommended
+    # or: pip install fake-bpy-module opencv-python scipy
     ```
 
-3. Run "makelink_macos.sh" if you are on macOS, or "makelink_windows.bat" if you are on Windows (this will create a symlink in your Blender's add-on directory).
-4. Enable the add-on in Blender.
-5. **You are ready to rock!** Every time you want to test a change, just disable and re-enable the add-on.
+3. Copy (or symlink) `src/` into Blender's add-ons directory, **or** run the helper script:
+
+    ```sh
+    uv run install_addon.py
+    ```
+
+    This copies `src/` into every Blender version found in the standard user config path (works on macOS, Windows, and Linux).
+
+4. Enable the add-on in Blender. To reload after a code change, disable and re-enable it.
 
 ### Future work
-- [ ] Improve handling of 2D markers deletion
-- [ ] Add option to capture the 3D coordinate from an empty (alternative to 3D cursor)
-- [ ] Read focal length from EXIF data
-- [ ] Add button to export undistorted image
-- [ ] Code cleanup and code flow explaination
 
+- [ ] Capture 3D coordinates from an Empty object (alternative to 3D cursor)
+- [ ] Read focal length from EXIF metadata
+- [ ] Export undistorted image
 
 
 ## Project layout
 
-Files in `src/` grouped by filename prefix:
+```
+src/
+├── __init__.py                 — registration entry point
+├── props.py                    — Blender property definitions
+│
+├── panel_clip_editor_gcp.py    — main UI panel (Movie Clip Editor › PnP GCP tab)
+├── panel_module_settings.py    — dependency management (AddonPreferences)
+│
+├── operator_image_path.py      — assign clip to camera background
+├── operator_joint_ba.py        — Joint Bundle Adjustment operator
+├── operator_select_track.py    — select a track by index
+├── operator_set_from_cursor.py — capture 3D coords from the cursor
+├── operator_solution_reset.py  — reset solve state
+├── operator_solve_pose.py      — PnP solve (single frame)
+├── operator_sync_point.py      — auto-sync track list with 3D-point list (depsgraph handler)
+├── operator_sync_resolution.py — match render resolution to clip
+│
+├── lib_ba.py                   — Bundle Adjustment core (SciPy)
+├── lib_blender.py              — Blender helpers
+├── lib_opencv.py               — OpenCV / PnP wrappers
+└── lib_python.py               — general utilities, dependency checks
+```
 
-- panel_ (UI panels)
-	- `panel_pnp_settings.py` — PnP solver settings and controls.
-	- `panel_module_settings.py` — module-level settings and add-on preferences.
 
-- operator_ (Blender operators)
-	- `operator_image_path.py` — manage and register image paths.
-	- `operator_select_track.py` — select tracks in the UI.
-	- `operator_set_from_cursor.py` — set values from the 3D cursor.
-	- `operator_solution_reset.py` — reset current PnP solution/state.
-	- `operator_solve_pose.py` — execute the PnP solver using OpenCV.
-	- `operator_sync_point.py` — synchronize 2D/3D points between image and scene.
+## License
 
-- lib_ (helper libraries)
-	- `lib_blender.py` — Blender-specific helpers and registration utilities.
-	- `lib_opencv.py` — OpenCV related utilities (wrapping PnP and cv2 usage).
-	- `lib_python.py` — general Python helpers and small utilities.
-
-- other
-	- `props.py` — Blender property definitions used across panels and operators.
-	- `__init__.py` — package initialization and add-on registration entrypoint.
-
-**Project structure documentation will be provided in the future**
-
-# License
-
-This work is released under the GNU General Public License v3.0.
+GNU General Public License v3.0

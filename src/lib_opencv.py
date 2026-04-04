@@ -13,9 +13,6 @@ def opencv_matrix_to_blender(rvec, tvec):
 
     import cv2 as cv
 
-    # Ensure rvec and tvec are single vectors, not lists
-    # This is necessary because OpenCV can return lists of vectors
-
     tvec = Vector(tvec)  # Convert to Blender Vector
     rmat = Matrix(cv.Rodrigues(rvec)[0]) # Convert rotation vector to rotation matrix
 
@@ -52,7 +49,7 @@ def solve_pose(points3d, _points2d, camintr, distcoef, size):
 
     rvec, tvec, error = rvecs[0], tvecs[0], error[0] # Ensure we are using the first solution
 
-    # Calcolo e stampa errori di riproiezione per ogni punto
+    # Calcolo errori di riproiezione per ogni punto
     points3dproj, _ = cv.projectPoints(points3d, rvec, tvec, camintr, distcoef)
     repr_errors = []
     for i, (proj_point, image_point) in enumerate(zip(points3dproj, _points2d)):
@@ -61,9 +58,6 @@ def solve_pose(points3d, _points2d, camintr, distcoef, size):
 
         pairerror = ((dx) ** 2 + (dy) ** 2) ** 0.5
         repr_errors.append(pairerror)
-
-    
-
 
     bl_camera_matrix = opencv_matrix_to_blender(rvecs[0], tvecs[0])
     reprojection_errors = {
@@ -90,7 +84,6 @@ def solve_all(points3d, _points2d, camintr, distcoef, size, flags):
 
     cv_flags = 0
     cv_flags += cv.CALIB_USE_INTRINSIC_GUESS
-    #cv_flags += cv.CALIB_USE_EXTRINSIC_GUESS
     cv_flags += cv.CALIB_FIX_ASPECT_RATIO
     cv_flags += cv.CALIB_ZERO_TANGENT_DIST
     cv_flags += cv.CALIB_FIX_K4
@@ -104,11 +97,6 @@ def solve_all(points3d, _points2d, camintr, distcoef, size, flags):
     if not flags.calibrate_k1: cv_flags += cv.CALIB_FIX_K1
     if not flags.calibrate_k2: cv_flags += cv.CALIB_FIX_K2
     if not flags.calibrate_k3: cv_flags += cv.CALIB_FIX_K3
-
-
-    #raise Exception(camintr)
-
-    #_, rvecs, tvecs, _ = cv.solvePnPGeneric( points3d, points2d, camintr, distcoef, flags = cv.SOLVEPNP_SQPNP)      
 
     errors, camintr, distcoef, rvecs, tvecs = cv.calibrateCamera(points3d, points2d, size, camintr, distcoef, flags = cv_flags )
 
@@ -124,17 +112,11 @@ def solve_all(points3d, _points2d, camintr, distcoef, size, flags):
         pairerror = ((dx) ** 2 + (dy) ** 2) ** 0.5
         repr_errors.append(pairerror)
 
-    #raise Exception(f"Reprojection errors: {camintr}")
-
-
-    #raise Exception(f"Reprojection errors: {distcoef}")
     camera_focal_length_px = camintr[0][0]
     camera_principal_point_px = [camintr[0][2], size[1]-camintr[1][2]]
     distorsion_k1 = distcoef[0][0]
     distorsion_k2 = distcoef[0][1]
     distorsion_k3 = distcoef[0][4]
-
-
 
     reprojection_errors = {
         'avg_repr_error': error,
@@ -150,7 +132,5 @@ def solve_all(points3d, _points2d, camintr, distcoef, size, flags):
         'distortion_k2': distorsion_k2,
         'distortion_k3': distorsion_k3
     }
-
-
 
     return reprojection_errors, camera_matrix, camera_parameters
